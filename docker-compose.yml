@@ -1,0 +1,135 @@
+# Media Server Docker Compose
+# Quick Deploy: docker compose up -d
+#
+# Ports:
+#   qBittorrent: 8080
+#   Sonarr: 8989
+#   Radarr: 7878
+#   Prowlarr: 9696
+#   Overseerr: 5055
+#   Bazarr: 6767
+#   Lidarr: 8686
+
+services:
+  gluetun:
+    image: qmcgaw/gluetun:latest
+    container_name: gluetun
+    environment:
+      - VPN_SERVICE_PROVIDER=protonvpn
+      - OPENVPN_USER=YOUR_PROTON_USER
+      - OPENVPN_PASSWORD=YOUR_PROTON_PASS
+      - SERVER_COUNTRIES=Netherlands
+    volumes:
+      - ./gluetun:/gluetun
+    ports:
+      - "8080:8080"   # qBittorrent
+      - "8989:8989"   # Sonarr
+      - "7878:7878"   # Radarr
+      - "9696:9696"   # Prowlarr
+      - "6767:6767"   # Bazarr
+      - "8686:8686"   # Lidarr
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    networks:
+      - vpn
+
+  qbittorrent:
+    image: linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/London
+      - WEBUI_PORT=8080
+    volumes:
+      - ./qbittorrent:/config
+      - ~/media/downloads:/downloads
+    network_mode: container:gluetun
+    restart: unless-stopped
+
+  sonarr:
+    image: linuxserver/sonarr:latest
+    container_name: sonarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/London
+    volumes:
+      - ./sonarr:/config
+      - ~/media/tv:/tv
+      - ~/media/downloads:/downloads
+    network_mode: container:gluetun
+    restart: unless-stopped
+
+  radarr:
+    image: linuxserver/radarr:latest
+    container_name: radarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/London
+    volumes:
+      - ./radarr:/config
+      - ~/media/movies:/movies
+      - ~/media/downloads:/downloads
+    network_mode: container:gluetun
+    restart: unless-stopped
+
+  prowlarr:
+    image: linuxserver/prowlarr:latest
+    container_name: prowlarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/London
+    volumes:
+      - ./prowlarr:/config
+      - ~/media/downloads:/downloads
+    network_mode: container:gluetun
+    restart: unless-stopped
+
+  overseerr:
+    image: linuxserver/overseerr:latest
+    container_name: overseerr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/London
+    volumes:
+      - ./overseerr:/config
+    ports:
+      - "5055:5055"
+    restart: unless-stopped
+
+  bazarr:
+    image: linuxserver/bazarr:latest
+    container_name: bazarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/London
+    volumes:
+      - ./bazarr:/config
+      - ~/media/tv:/tv
+      - ~/media/movies:/movies
+    network_mode: container:gluetun
+    restart: unless-stopped
+
+  lidarr:
+    image: linuxserver/lidarr:latest
+    container_name: lidarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/London
+    volumes:
+      - ./lidarr:/config
+      - ~/media/music:/music
+      - ~/media/downloads:/downloads
+    network_mode: container:gluetun
+    restart: unless-stopped
+
+networks:
+  vpn:
+    driver: bridge
